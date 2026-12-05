@@ -48,6 +48,7 @@ namespace RexGlueSuite {
             #if REX_PLATFORM_LINUX
             static bool EnsureGtk() {
                 static const bool initialized = gtk_init_check(nullptr, nullptr);
+                if (!initialized) REXLOG_ERROR("[FileDialog] GTK is unavailable");
                 return initialized;
             }
             #endif
