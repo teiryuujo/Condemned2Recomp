@@ -45,6 +45,13 @@ namespace RexGlueSuite {
             }
             #endif
 
+            #if REX_PLATFORM_LINUX
+            static bool EnsureGtk() {
+                static const bool initialized = gtk_init_check(nullptr, nullptr);
+                return initialized;
+            }
+            #endif
+
             static std::optional<std::string> OpenFilePicker(){
                 #if REX_PLATFORM_WIN32
                     OPENFILENAME ofn;
@@ -61,6 +68,8 @@ namespace RexGlueSuite {
                         return std::string(szFile);
                     }
                 #elif REX_PLATFORM_LINUX
+                    if (!EnsureGtk()) return std::nullopt;
+
                     GtkWidget *dialog;
                     GtkFileChooser *chooser;
 
@@ -90,7 +99,7 @@ namespace RexGlueSuite {
                     gtk_widget_destroy(dialog);
                     while (gtk_events_pending()) gtk_main_iteration(); // flush events
 
-                    return clean_path(*result);
+                    return result;
                 #endif
                 return std::nullopt;
             }
@@ -152,6 +161,8 @@ namespace RexGlueSuite {
 
                     return clean_path(*result);
                 #elif REX_PLATFORM_LINUX
+                    if (!EnsureGtk()) return std::nullopt;
+
                     GtkWidget *dialog;
                     GtkFileChooser *chooser;
                     dialog = gtk_file_chooser_dialog_new(

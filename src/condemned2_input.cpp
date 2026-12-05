@@ -199,23 +199,31 @@ namespace rex::input::condemned2input {
   void Condemned2InputDriver::OnWindowAvailable(rex::ui::Window* window) {
     if (!window) return;
 
+    attached_window_ = window;
+  #if REX_PLATFORM_WIN32
     if (attached_sdl_window_) {
       SDL_DestroyWindow(attached_sdl_window_);
       attached_sdl_window_ = nullptr;
     }
 
-    attached_window_ = window;
     void* native = attached_window_->GetNativeWindowHandle();
     if (native) {
       SDL_PropertiesID props = SDL_CreateProperties();
-    #if REX_PLATFORM_WIN32
       SDL_SetPointerProperty(props, SDL_PROP_WINDOW_CREATE_WIN32_HWND_POINTER, native);
-    #elif REX_PLATFORM_LINUX
-      SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X11_WINDOW_NUMBER, (Sint64)reinterpret_cast<uintptr_t>(native));
-    #endif
       attached_sdl_window_ = SDL_CreateWindowWithProperties(props);
       SDL_DestroyProperties(props);
     }
+  #else
+    // The game window is already owned by SDL here, so the existing one is reused and never destroyed.
+    attached_sdl_window_ = nullptr;
+    int windowCount = 0;
+    if (SDL_Window** windows = SDL_GetWindows(&windowCount)) {
+      if (windowCount > 0) {
+        attached_sdl_window_ = windows[0];
+      }
+      SDL_free(windows);
+    }
+  #endif
 
     if (!attached_sdl_window_) {
       REXLOG_INFO("[condemned2_input] Failed to create SDL Window!");

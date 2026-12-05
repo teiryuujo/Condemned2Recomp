@@ -169,7 +169,7 @@ namespace RexGlueSuite {
                 ssize_t bytesRead;
                 while ((bytesRead = read(
                     pipefd[0], buffer, sizeof(buffer))) > 0) {
-                    log(std::string(buffer, bytesRead));
+                    _processInfo.on_log("[rexglue_suite_process_runner] " + std::string(buffer, bytesRead));
                 }
                 close(pipefd[0]);
 

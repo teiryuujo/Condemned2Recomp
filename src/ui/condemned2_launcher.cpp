@@ -426,7 +426,14 @@ namespace Condemned2 {
         LauncherDialog stepExit;
         stepExit.customOnly = true;
         stepExit.onStart = [&](){
+        #if REX_PLATFORM_WIN32
           _app_context->QuitFromUIThread();
+        #else
+          // A direct QuitFromUIThread skips guest thread shutdown, and the exit hangs waiting for them.
+          SDL_Event quitEvent{};
+          quitEvent.type = SDL_EVENT_QUIT;
+          SDL_PushEvent(&quitEvent);
+        #endif
         };
         stateTable[LauncherState::Exit] = stepExit;
 
@@ -450,32 +457,32 @@ namespace Condemned2 {
         // Register once:
         SDL_AddEventWatch(&GameLauncherDialog::WatchEventCallback, this);
         if (_immediate_drawer) {
-            const std::filesystem::path bgImagePath =_paths.config_path.parent_path()/"assets"/"ui"/"menubg.png";
+            const std::filesystem::path bgImagePath =_paths.config_path.parent_path()/"Assets"/"ui"/"menubg.png";
             menuBg = UIWidgets::LoadImage(_immediate_drawer, bgImagePath.string());
             if (!menuBg) {
                 REXLOG_ERROR("Failed to load image '{}'", bgImagePath.string());
             }
-            const std::filesystem::path logoBgImagePath =_paths.config_path.parent_path()/"assets"/"ui"/"logoBg.png";
+            const std::filesystem::path logoBgImagePath =_paths.config_path.parent_path()/"Assets"/"ui"/"logoBG.png";
             logoBg = UIWidgets::LoadImage(_immediate_drawer, logoBgImagePath.string());
             if (!logoBg) {
                 REXLOG_ERROR("Failed to load image '{}'", logoBgImagePath.string());
             }
-            const std::filesystem::path screenImagePath =_paths.config_path.parent_path()/"assets"/"ui"/"launcherbg.png";
+            const std::filesystem::path screenImagePath =_paths.config_path.parent_path()/"Assets"/"ui"/"launcherbg.png";
             screenBg = UIWidgets::LoadImage(_immediate_drawer, screenImagePath.string());
             if (!screenBg) {
                 REXLOG_ERROR("Failed to load image '{}'", screenImagePath.string());
             }
-            const std::filesystem::path iconImagePath =_paths.config_path.parent_path()/"assets"/"ui"/"highlightIcon.png";
+            const std::filesystem::path iconImagePath =_paths.config_path.parent_path()/"Assets"/"ui"/"highlightIcon.png";
             highlightIcon = UIWidgets::LoadImage(_immediate_drawer, iconImagePath.string());
             if (!highlightIcon) {
                 REXLOG_ERROR("Failed to load image '{}'", iconImagePath.string());
             }
-            const std::filesystem::path bloodImagePath =_paths.config_path.parent_path()/"assets"/"ui"/"bloodUI.png";
+            const std::filesystem::path bloodImagePath =_paths.config_path.parent_path()/"Assets"/"ui"/"bloodUI.png";
             bloodIcon = UIWidgets::LoadImage(_immediate_drawer, bloodImagePath.string());
             if (!bloodIcon) {
                 REXLOG_ERROR("Failed to load image '{}'", bloodImagePath.string());
             }
-            const std::filesystem::path scrapeImagePath =_paths.config_path.parent_path()/"assets"/"ui"/"scrapeUI.png";
+            const std::filesystem::path scrapeImagePath =_paths.config_path.parent_path()/"Assets"/"ui"/"scrapeUI.png";
             scrapeIcon = UIWidgets::LoadImage(_immediate_drawer, scrapeImagePath.string());
             if (!scrapeIcon) {
                 REXLOG_ERROR("Failed to load image '{}'", scrapeImagePath.string());

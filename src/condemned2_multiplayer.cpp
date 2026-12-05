@@ -12,6 +12,7 @@
 #include <rex/memory/utils.h>
 #include <rex/system/xmemory.h>
 
+#include <cstdio>
 #include <string>
 #include <sstream>
 #include <unordered_map>
@@ -58,7 +59,7 @@ namespace Condemned2 {
         pInfo->dwGuestNumber   = 0;
         pInfo->dwSponsorUserIndex = 0;
         std::string userName = REXCVAR_GET(condemned2_multiplayer_playername);
-        strncpy_s(pInfo->szUserName, userName.c_str(), sizeof(pInfo->szUserName) - 1);
+        std::snprintf(pInfo->szUserName, sizeof(pInfo->szUserName), "%s", userName.c_str());
 
         return 0;
     }

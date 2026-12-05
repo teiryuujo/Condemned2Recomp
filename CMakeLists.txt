@@ -35,9 +35,15 @@ else()
     target_include_directories(condemned2recomp PRIVATE
         "${REXSDK_DIR}/thirdparty/imgui"
     )
+
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        find_package(PkgConfig REQUIRED)
+        pkg_check_modules(GTK3 REQUIRED IMPORTED_TARGET gtk+-3.0)
+        target_link_libraries(condemned2recomp PRIVATE PkgConfig::GTK3)
+    endif()
 endif()
 
-rexglue_setup_target(condemned2recomp)
+rexglue_setup_target(condemned2recomp GPU_PLUGINS xenos)
 
 # -------------------------------------------------
 # Condemned2Recomp Updater
