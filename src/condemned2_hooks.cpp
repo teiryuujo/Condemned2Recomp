@@ -39,6 +39,19 @@ REX_IMPORT(GetFloatCVar, SendConsoleFloat, double(double, u32 ));
 REX_IMPORT(GetBoolCvar, SendConsoleBool, int(u32, int));
 REX_IMPORT(CCommandMgr_Process, ProcessCmd, bool(uint32_t,uint32_t,uint32_t,uint32_t,uint32_t));
 
+namespace {
+    bool CommitWritable(uint8_t* address, size_t length) {
+        #if REX_PLATFORM_WIN32
+            return VirtualAlloc(address, length, MEM_COMMIT, PAGE_READWRITE) != nullptr;
+        #else
+            const uintptr_t pageMask = rex::memory::page_size() - 1;
+            const uintptr_t begin = reinterpret_cast<uintptr_t>(address) & ~pageMask;
+            const uintptr_t end = (reinterpret_cast<uintptr_t>(address) + length + pageMask) & ~pageMask;
+            return rex::memory::Protect(reinterpret_cast<void*>(begin), end - begin, rex::memory::PageAccess::kReadWrite);
+        #endif
+    }
+}
+
 namespace Condemned2 {
     namespace {constexpr uint32_t scratchCapacity = 0x1000; constexpr uint32_t persistentCapacity = 0x10000; constexpr uint32_t kCCommandMgr = 0x8294F74C;}
 
@@ -112,7 +125,7 @@ namespace Condemned2 {
         if(!physicalAddress)
             return;
 
-        if(!VirtualAlloc(physicalAddress, 0x10000, MEM_COMMIT, PAGE_READWRITE))
+        if(!CommitWritable(physicalAddress, 0x10000))
             return;
         
         if (auto* defaultValue = std::get_if<double>(&_cb.defaultValue)) {
@@ -136,7 +149,7 @@ namespace Condemned2 {
         if(!physicalAddress)
             return;
 
-        if(!VirtualAlloc(physicalAddress, 0x10000, MEM_COMMIT, PAGE_READWRITE))
+        if(!CommitWritable(physicalAddress, 0x10000))
             return;
         
         REXLOG_INFO("[condemned2_hooks]({:#x}) {}: {}", reinterpret_cast<uintptr_t>(physicalAddress), _cb.name, new_value );
@@ -176,7 +189,7 @@ namespace Condemned2 {
         if(!physicalAddress)
             return;
 
-        if(!VirtualAlloc(physicalAddress, 0x10000, MEM_COMMIT, PAGE_READWRITE))
+        if(!CommitWritable(physicalAddress, 0x10000))
             return;
 
         REXLOG_INFO("[condemned2_hooks]({:#x}) {}", reinterpret_cast<uintptr_t>(physicalAddress), _cb.name );
@@ -305,7 +318,7 @@ namespace Condemned2 {
         if(!physicalAddress)
             return;
 
-        if(!VirtualAlloc(physicalAddress, 0x10000, MEM_COMMIT, PAGE_READWRITE))
+        if(!CommitWritable(physicalAddress, 0x10000))
             return;
 
         pendingCommands[newCmd.cmd] = newCmd;

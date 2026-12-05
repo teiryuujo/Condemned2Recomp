@@ -16,6 +16,7 @@
 #include <rex/memory/utils.h>
 #include <rex/system/xmemory.h>
 
+#include <cstdio>
 #include <string>
 #include <sstream>
 #include <unordered_map>
@@ -36,7 +37,7 @@
     "3840x2160",
 }).validator([](std::string_view v) {
     int width, height;
-    sscanf_s(std::string(v).c_str(), "%dx%d", &width, &height);
+    std::sscanf(std::string(v).c_str(), "%dx%d", &width, &height);
     return width >= 1024 && height >= 576; 
 });*/
 /*REXCVAR_DEFINE_STRING(condemned2_aspect_ratio, "16:9","Condemned 2/Graphics", "Aspect Ratio").allowed({
@@ -137,7 +138,7 @@ namespace rex::graphics::condemned2graphics {
     //Native Resolution
     std::pair<int, int> Condemned2Graphics::GetScreenResolutionFromString(std::string resolution){
         int width, height;
-        sscanf_s(resolution.c_str(), "%dx%d", &width, &height);
+        std::sscanf(resolution.c_str(), "%dx%d", &width, &height);
         return {width, height};
     }
     REX_HOOK_RAW(ApplyDisplaySettings) {
