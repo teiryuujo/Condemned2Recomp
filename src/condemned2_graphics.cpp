@@ -20,6 +20,8 @@
 #include <sstream>
 #include <unordered_map>
 #include <format>
+#include <chrono>
+#include <thread>
 
 #include <condemned2_graphics.h>
 #include <condemned2_hooks.h>
@@ -52,6 +54,7 @@
     "2.39:1"
 });*/
 REXCVAR_DEFINE_DOUBLE(condemned2_fov, 1.0, "Condemned 2/Graphics", "Camera Fov").range(0.75f, 1.5f);
+REXCVAR_DEFINE_INT32(condemned2_gpu_wait_sleep_us, 100, "Condemned 2/Graphics", "Sleep between GPU wait polls in microseconds (0 = busy wait)");
 //REXCVAR_DEFINE_DOUBLE(condemned2_film_grain, 0.2, "Condemned 2/Graphics", "Film Grain").range(0.0f, 1.0f);
 //REXCVAR_DEFINE_DOUBLE(condemned2_saturation, 0.3, "Condemned 2/Graphics", "Saturation").range(0.0f, 1.0f);
 REXCVAR_DEFINE_BOOL(condemned2_screen_effects, true, "Condemned 2/Graphics", "Screen Effects");
@@ -60,6 +63,7 @@ REXCVAR_DEFINE_STRING(condemned2_shadow_quality, "High","Condemned 2/Graphics", 
 
 //Externs
 REX_EXTERN(__imp__ApplyDisplaySettings);
+REX_EXTERN(__imp__GpuWaitPoll);
 REX_EXTERN(__imp__Global_MinShadowLOD);
 REX_EXTERN(__imp__Global_ShadowLOD);
 
@@ -140,6 +144,30 @@ namespace rex::graphics::condemned2graphics {
         sscanf_s(resolution.c_str(), "%dx%d", &width, &height);
         return {width, height};
     }
+    // The title waits for the GPU by polling it in an empty loop, which keeps a core fully busy.
+    // After a short spin the thread sleeps between polls.
+    REX_HOOK_RAW(GpuWaitPoll) {
+        __imp__GpuWaitPoll(ctx, base);
+        const int64_t sleepUs = REXCVAR_GET(condemned2_gpu_wait_sleep_us);
+        if (ctx.r3.u32 == 0 || sleepUs <= 0) {
+            return;
+        }
+        using clock = std::chrono::steady_clock;
+        constexpr auto kNewWaitGap = std::chrono::microseconds(500);
+        constexpr auto kSpinBudget = std::chrono::microseconds(50);
+        thread_local clock::time_point waitStart{};
+        thread_local clock::time_point lastPoll{};
+        auto now = clock::now();
+        if (now - lastPoll > kNewWaitGap) {
+            waitStart = now;
+        }
+        if (now - waitStart > kSpinBudget) {
+            std::this_thread::sleep_for(std::chrono::microseconds(sleepUs));
+            now = clock::now();
+        }
+        lastPoll = now;
+    }
+
     REX_HOOK_RAW(ApplyDisplaySettings) {
         std::pair<int,int> res = g_condemned2_graphics->GetScreenResolution();
         ctx.r4.s64 = res.first;

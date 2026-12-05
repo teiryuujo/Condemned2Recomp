@@ -34,6 +34,7 @@
 0x82129C38 = {name="InitializeVideo"}
 0x82133538 = {name="InitializeMaterialsShaders"}
 0x8265E980 = {name="InitializeBatch"}
+0x8265E6B0 = {name="GpuWaitPoll"}
 
 # Video Display
 # 0x828C8D54 = {name="VdSwap"}
